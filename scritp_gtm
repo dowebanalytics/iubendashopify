@@ -1,0 +1,114 @@
+<script type="text/javascript">
+var _iub = _iub || [];
+_iub.csConfiguration = {
+    "countryDetection":true,
+    "enableUspr":true,
+    "perPurposeConsent":true,
+    "purposes":"1,2,3,4,5",  
+    "siteId":123456789,
+    "usprPurposes":"sh,adv,s",
+    "whitelabel":false,
+    "gdprAppliesGlobally":false,
+    "cookiePolicyId":123456789,
+    "lang":"{{LK - lang Iubenda}}",
+    "banner":{
+        "acceptButtonCaptionColor":"white",
+        "acceptButtonColor":"#000406",
+        "acceptButtonDisplay":true,
+        "backgroundColor":"#ffffff",
+        "closeButtonRejects":true,
+        "customizeButtonCaptionColor":"#FFFFFF",
+        "customizeButtonColor":"#0E0D0D",
+        "customizeButtonDisplay":true,
+        "explicitWithdrawal":true,
+        "listPurposes":true,
+        "position":"float-bottom-center",
+        "textColor":"#302d2d"
+    },
+    callback: {
+      onPreferenceExpressedOrNotNeeded: function(preference) {
+        //----- (START) -----
+        //GESTIONE SHOPIFY TRACKING API
+        //-----        
+        var isPrefEmpty = !preference || Object.keys(preference).length === 0;
+        var consent = isPrefEmpty ? _iub.cs.api.getPreferences() : preference;
+        var shopifyPurposes = {
+          "analytics": [4, 's'],
+          "marketing": [5, 'adv'],
+          "preferences": [2, 3],
+          "sale_of_data": ['s', 'sh'],
+        }
+        var expressedConsent = {};
+        Object.keys(shopifyPurposes).forEach(function(purposeItem) {
+          var purposeExpressed = null
+          shopifyPurposes[purposeItem].forEach(function(item) {
+            if (consent.purposes && typeof consent.purposes[item] === 'boolean') {
+              purposeExpressed = consent.purposes[item];
+            }
+            if (consent.uspr && typeof consent.uspr[item] === 'boolean' && purposeExpressed !== false) {
+              purposeExpressed = consent.uspr[item];
+            }
+          })
+ 
+          if (typeof purposeExpressed === 'boolean') {
+            expressedConsent[purposeItem] = purposeExpressed;
+          }
+        })
+        window.Shopify.customerPrivacy.setTrackingConsent(expressedConsent, function() {});
+        //----- (END) -----
+        //GESTIONE SHOPIFY TRACKING API
+        //-----  
+        dataLayer.push({
+          iubenda_ccpa_opted_out: _iub.cs.api.isCcpaOptedOut()
+        });
+        if (!preference) {
+          dataLayer.push({
+            event: "iubenda_preference_not_needed"
+          });
+        } else {
+          if (preference.consent === true) {
+            dataLayer.push({
+              event: "iubenda_consent_given"
+            });
+          } else if (preference.consent === false) {
+            dataLayer.push({
+              event: "iubenda_consent_rejected"
+            });
+          } else if (preference.purposes) {
+            for (var purposeId in preference.purposes) {
+              if (preference.purposes[purposeId] && ({{cookie iubenda}} === undefined || {{cookie iubenda}}.indexOf('"' + purposeId + '":true') < 0)){
+                dataLayer.push({
+                  event: "iubenda_consent_given_purpose_" + purposeId
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+
+}; 
+</script>
+<script type="text/javascript" src="//cs.iubenda.com/sync/123456789.js"></script>
+<script type="text/javascript" src="//cdn.iubenda.com/cs/iubenda_cs.js" charset="UTF-8" async></script>
+<script type="text/javascript">
+//----- (START) -----
+//GESTIONE SHOPIFY TRACKING API
+//-----     
+window.Shopify.loadFeatures(
+  [
+    {
+      name: 'consent-tracking-api',
+      version: '0.1',
+    },
+  ],
+  function(error) {
+    if (error) {
+      throw error;
+    }
+  }
+);
+//----- (END) -----
+//GESTIONE SHOPIFY TRACKING API
+//-----    
+</script>
